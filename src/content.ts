@@ -176,6 +176,13 @@ function start() {
     attributes: true,
     attributeFilter: ["href", "data-marker", "data-item-id", "content"],
   });
+  chrome.runtime.onMessage.addListener((message) => {
+    if (message.type === "refresh") {
+      generation++;
+      marks.clear();
+      schedule();
+    }
+  });
   for (const event of ["focus", "pageshow", "popstate"])
     window.addEventListener(event, () => {
       generation++;

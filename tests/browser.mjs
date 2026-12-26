@@ -47,14 +47,15 @@ try {
   await p.waitForTimeout(300);
   const mark = p.locator("[data-lens=card]");
   assert.equal(await mark.count(), 0);
+  const other = await ctx.newPage();
   for (let n = 1; n <= 2; n++) {
-    await p.goto(detail + "?tracking=" + n);
-    await p.getByText("Открытий у вас — " + n, { exact: false }).waitFor();
-    await p.evaluate(() => document.body.append("test"));
-    await p.waitForTimeout(300);
-    assert.equal(await p.locator("[data-lens]").count(), 1);
+    await other.goto(detail + "?tracking=" + n);
+    await other.getByText("Открытий у вас — " + n, { exact: false }).waitFor();
+    await other.evaluate(() => document.body.append("test"));
+    await other.waitForTimeout(300);
+    assert.equal(await other.locator("[data-lens]").count(), 1);
   }
-  await p.goto(home);
+  await other.close();
   await p.getByText(/Вы смотрели.*×2/).waitFor();
   await p.evaluate(() => (document.querySelector("a").href = "/other_654321"));
   await mark.waitFor({ state: "detached" });
@@ -80,7 +81,7 @@ try {
   await popup.getByText("Очистить историю").click();
   await popup.getByRole("button", { name: "Удалить", exact: true }).click();
   await popup.locator(".cta").waitFor();
-  await p.reload();
+  await mark.waitFor({ state: "detached" });
   await p.waitForTimeout(350);
   assert.equal(await mark.count(), 0);
   assert.deepEqual(errors, []);
