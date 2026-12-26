@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Avito Lens",
+  "description": "Отмечает открытые объявления Авито и сохраняет историю на устройстве.",
+  "version": "0.1.0",
+  "icons": { "16": "16.png", "48": "48.png", "128": "128.png" },
+  "action": { "default_popup": "index.html" },
+  "background": { "service_worker": "worker.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.avito.ru/*", "https://avito.ru/*"],
+      "exclude_matches": [
+        "https://*/profile*",
+        "https://*/messenger*",
+        "https://*/account*",
+        "https://*/auth*"
+      ],
+      "js": ["content.js"]
+    }
+  ]
+}
