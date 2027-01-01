@@ -1,6 +1,13 @@
 import Dexie, { type Table } from "dexie";
 import { z } from "zod";
-import { listing, publicPage, type Visit } from "./model";
+import {
+  points,
+  record,
+  change,
+  listing,
+  publicPage,
+  type Visit,
+} from "./model";
 
 const db = new Dexie("avito-lens");
 db.version(1).stores({ visits: "id,last" });
@@ -47,7 +54,16 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender) {
   if (msg.type === "lookup") {
     const rows = await visits.bulkGet(msg.ids);
     return rows.flatMap((row) =>
-      row ? [{ id: row.id, last: row.last, views: row.views }] : [],
+      row
+        ? [
+            {
+              id: row.id,
+              last: row.last,
+              views: row.views,
+              change: change(points(row), row.price),
+            },
+          ]
+        : [],
     );
   }
   const link = listing(sender.url);
@@ -56,7 +72,9 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender) {
     const old = await visits.get(link.id);
     const last = Date.now();
     const views = (old?.views ?? 0) + 1;
+    const prices = record(points(old), msg.price, last);
     await visits.put({
+      prices,
       ...link,
       title: msg.title,
       price: msg.price,
@@ -65,7 +83,7 @@ async function handle(raw: unknown, sender: chrome.runtime.MessageSender) {
       last,
       views,
     });
-    return { views, last };
+    return { views, last, change: change(prices, msg.price) };
   });
 }
 chrome.runtime.onMessage.addListener((message, sender, reply) => {
@@ -74,9 +92,12 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
       reply({ ok: true, data });
       if (message.type !== "mark" && message.type !== "clear") return;
       for (const tab of await chrome.tabs.query({})) {
-        if (tab.id === undefined || tab.id === sender.tab?.id || tab.incognito) continue;
+        if (tab.id === undefined || tab.id === sender.tab?.id || tab.incognito)
+          continue;
         // Only the extension's own content scripts receive this invalidation.
-        void chrome.tabs.sendMessage(tab.id, { type: "refresh" }).catch(() => {});
+        void chrome.tabs
+          .sendMessage(tab.id, { type: "refresh" })
+          .catch(() => {});
       }
     },
     () => reply({ ok: false }),

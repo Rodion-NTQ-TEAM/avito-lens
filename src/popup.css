@@ -105,3 +105,63 @@ footer button:last-child {
   background: #cbff83;
   font-weight: 600;
 }
+
+article {
+  background: white;
+  border: 1px solid #dfe5ef;
+  border-radius: 13px;
+  margin: 0 0 8px;
+  overflow: hidden;
+}
+article a {
+  border: none;
+  margin: 0;
+  border-radius: 0;
+}
+article a:hover,
+summary:hover {
+  background: #f2f6ff;
+}
+details {
+  border-top: 1px solid #edf0f5;
+  font-size: 12px;
+}
+summary {
+  cursor: pointer;
+  padding: 10px 12px;
+  color: #415683;
+  font-weight: 600;
+}
+summary span {
+  float: right;
+  padding: 1px 6px;
+  border-radius: 6px;
+  max-width: 60%;
+}
+.down {
+  background: #dcf7de;
+  color: #126235;
+}
+.up {
+  background: #ffede1;
+  color: #913b0a;
+}
+details p {
+  margin: 4px 12px;
+  color: #58657d;
+}
+ol {
+  list-style: none;
+  padding: 0 12px;
+  margin: 4px 0 8px;
+  max-height: 142px;
+  overflow: auto;
+}
+li {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+}
+li:first-child {
+  color: #254da2;
+}

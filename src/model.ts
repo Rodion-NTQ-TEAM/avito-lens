@@ -5,8 +5,14 @@ export type Listing = {
   price: number | null;
   specs: string[];
 };
-export type Visit = Listing & { views: number; last: number; first: number };
-export type Stats = Pick<Visit, "views" | "last">;
+export type Point = { at: number; price: number };
+export type Visit = Listing & {
+  prices?: Point[];
+  views: number;
+  last: number;
+  first: number;
+};
+export type Stats = Pick<Visit, "views" | "last"> & { change: string };
 export type HistoryPage = { count: number; rows: Visit[] };
 
 export function publicPage(url: URL) {
@@ -49,4 +55,35 @@ export function request<T>(message: object): Promise<T> {
     if (!result?.ok) throw Error("Хранилище недоступно");
     return result.data as T;
   });
+}
+
+export function points(
+  row?: Pick<Visit, "prices" | "price" | "last">,
+): Point[] {
+  // Version 0.1 stored only the most recent observed price.
+  return (
+    row?.prices ??
+    (row?.price != null ? [{ at: row.last, price: row.price }] : [])
+  );
+}
+
+export function record(history: Point[], price: number | null, at: number) {
+  if (price === null || history.at(-1)?.price === price) return history;
+  return [...history.slice(-99), { price, at }];
+}
+
+export function change(history: Point[], price: number | null) {
+  const before = history.at(-2)?.price;
+  if (price === null || before === undefined || before === price) return "";
+  const diff = Math.abs(price - before);
+  const ratio = (100 * diff) / before;
+  const percent =
+    before === 0
+      ? ""
+      : " (" +
+        (ratio < 0.05
+          ? "<0,1"
+          : ratio.toLocaleString("ru-RU", { maximumFractionDigits: 1 })) +
+        "%)";
+  return (price < before ? "↓ " : "↑ ") + rub(diff) + percent;
 }

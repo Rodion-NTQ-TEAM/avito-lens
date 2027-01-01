@@ -1,7 +1,47 @@
 import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
-import { request, rub, type HistoryPage } from "./model";
+import {
+  points,
+  change,
+  type Visit,
+  request,
+  rub,
+  type HistoryPage,
+} from "./model";
 import "./popup.css";
+
+function Timeline({ row }: { row: Visit }) {
+  const history = points(row);
+  if (!history.length) return null;
+  const delta = change(history, row.price);
+  return (
+    <details>
+      <summary>
+        История цен · {history.length}
+        {delta && (
+          <span className={delta.startsWith("↓") ? "down" : "up"}>{delta}</span>
+        )}
+      </summary>
+      <p>Цены при открытии объявления</p>
+      <ol>
+        {history
+          .slice()
+          .reverse()
+          .map(({ at, price }, i) => (
+            <li key={i}>
+              <time dateTime={new Date(at).toISOString()}>
+                {new Date(at).toLocaleString("ru-RU", {
+                  dateStyle: "short",
+                  timeStyle: "short",
+                })}
+              </time>
+              <strong>{rub(price)}</strong>
+            </li>
+          ))}
+      </ol>
+    </details>
+  );
+}
 
 function App() {
   const [query, search] = useState("");
@@ -82,24 +122,27 @@ function App() {
             <div className="list">
               {!history.rows.length && <p>Совпадений нет</p>}
               {history.rows.slice(0, 30).map((row) => (
-                <a key={row.id} href={row.url} target="_blank" rel="noreferrer">
-                  <strong>{row.title}</strong>
-                  <em>{rub(row.price)}</em>
-                  <span>
-                    {new Date(row.last).toLocaleString("ru-RU", {
-                      day: "numeric",
-                      month: "short",
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}{" "}
-                    · Открытий — {row.views}
-                  </span>
-                  {row.specs.length > 0 && (
-                    <span title={row.specs.join("\n")}>
-                      {row.specs.join(" · ")}
+                <article key={row.id}>
+                  <a href={row.url} target="_blank" rel="noreferrer">
+                    <strong>{row.title}</strong>
+                    <em>{rub(row.price)}</em>
+                    <span>
+                      {new Date(row.last).toLocaleString("ru-RU", {
+                        day: "numeric",
+                        month: "short",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}{" "}
+                      · Открытий — {row.views}
                     </span>
-                  )}
-                </a>
+                    {row.specs.length > 0 && (
+                      <span title={row.specs.join("\n")}>
+                        {row.specs.join(" · ")}
+                      </span>
+                    )}
+                  </a>
+                  <Timeline row={row} />
+                </article>
               ))}
             </div>
             <nav>
@@ -112,7 +155,7 @@ function App() {
             </nav>
             {confirm ? (
               <footer>
-                Удалить всю историю?
+                Удалить просмотры и цены?
                 <button onClick={() => ask(false)}>Отмена</button>
                 <button onClick={clear}>Удалить</button>
               </footer>

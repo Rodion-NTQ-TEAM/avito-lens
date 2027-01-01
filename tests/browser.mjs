@@ -28,7 +28,9 @@ try {
     )
       return route.abort();
     const html = url.includes("_")
-      ? '<div><h1 data-marker="item-view/title-info">MacBook Air M2</h1></div><div data-marker="item-view/item-price-value">62 500 ₽</div><ul data-marker="item-view/item-params"><li>Память: 16 ГБ</li></ul>'
+      ? '<div><h1 data-marker="item-view/title-info">MacBook Air M2</h1></div><div data-marker="item-view/item-price-value">' +
+        (url.endsWith("=1") ? "65 000 ₽" : "58 000 ₽") +
+        '</div><ul data-marker="item-view/item-params"><li>Память: 16 ГБ</li></ul>'
       : card(123456);
     return route.fulfill({
       contentType: "text/html; charset=utf-8",
@@ -55,8 +57,10 @@ try {
     await other.waitForTimeout(300);
     assert.equal(await other.locator("[data-lens]").count(), 1);
   }
+  await other.getByText(/↓ 7.000 ₽ .10,8%./).waitFor();
   await other.close();
   await p.getByText(/Вы смотрели.*×2/).waitFor();
+  await p.getByText(/При открытии ↓ 7.000/).waitFor();
   await p.evaluate(() => (document.querySelector("a").href = "/other_654321"));
   await mark.waitFor({ state: "detached" });
   const start = Date.now();
@@ -70,8 +74,11 @@ try {
   await popup.reload();
   await popup.getByText("Открытий — 2", { exact: false }).waitFor();
   assert.equal(await popup.locator(".list a").getAttribute("href"), detail);
-  assert.match(await popup.locator("em").innerText(), /62\s500 ₽/);
+  assert.match(await popup.locator("em").innerText(), /58\s000 ₽/);
   await popup.getByText("Память: 16 ГБ").waitFor();
+  await popup.locator("summary").click();
+  assert.equal(await popup.locator("li").count(), 2);
+  assert.match(await popup.locator("summary").innerText(), /10,8%/);
   if (process.env.SCREENSHOT)
     await popup.locator("main").screenshot({ path: "docs/history.png" });
   await popup.locator("input").fill("нет такого");
@@ -84,6 +91,41 @@ try {
   await mark.waitFor({ state: "detached" });
   await p.waitForTimeout(350);
   assert.equal(await mark.count(), 0);
+  // Insert an actual v0.1-shaped record into the same IndexedDB store.
+  await popup.evaluate(
+    (url) =>
+      new Promise((resolve, reject) => {
+        const req = indexedDB.open("avito-lens");
+        req.onsuccess = () => {
+          const db = req.result;
+          const tx = db.transaction("visits", "readwrite");
+          tx.objectStore("visits").put({
+            id: "123456",
+            title: "Air",
+            url,
+            price: 65000,
+            specs: [],
+            first: 1,
+            last: 2,
+            views: 7,
+          });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onabort = () => reject(tx.error);
+        };
+        req.onerror = () => reject(req.error);
+      }),
+    detail,
+  );
+  await p.goto(detail);
+  await p.getByText(/10,8%.*Открытий у вас — 8/).waitFor();
+  await p.reload();
+  await p.getByText(/Открытий у вас — 9/).waitFor();
+  await popup.reload();
+  await popup.locator("summary").click();
+  assert.equal(await popup.locator("li").count(), 2);
   assert.deepEqual(errors, []);
   console.log("Browser passed");
 } finally {

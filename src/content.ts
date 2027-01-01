@@ -10,6 +10,7 @@ import {
 function start() {
   const marks = new Map<string, Stats | null>();
   const hosts = new Map<Element, HTMLElement>();
+  let savedPrice: number | null = null;
   let current = "",
     saved: Stats | undefined,
     timer = 0,
@@ -44,10 +45,9 @@ function start() {
       saved = undefined;
     }
     if (publicPage(url)) {
-      const heading =
-        document.querySelector(
-          'h1[data-marker="item-view/title-info"],[data-marker="item-view/title-info"] h1,h1[itemprop=name]',
-        );
+      const heading = document.querySelector(
+        'h1[data-marker="item-view/title-info"],[data-marker="item-view/title-info"] h1,h1[itemprop=name]',
+      );
       const title = heading?.textContent?.trim().slice(0, 240);
       if (
         link &&
@@ -72,6 +72,7 @@ function start() {
         )
           .slice(0, 8)
           .map((n) => n.textContent!.trim().slice(0, 120));
+        if (!saved) savedPrice = price;
         saved ??= await request<Stats>({
           type: "mark",
           id: link.id,
@@ -86,7 +87,8 @@ function start() {
         badge(
           parent,
           "✓  Avito Lens   ·   " +
-            rub(price) +
+            rub(savedPrice) +
+            (saved.change ? " · " + saved.change : "") +
             "   ·   Открытий у вас — " +
             saved.views,
           true,
@@ -135,7 +137,8 @@ function start() {
               month: "short",
             }) +
             " · ×" +
-            stats.views,
+            stats.views +
+            (stats.change ? " · При открытии " + stats.change : ""),
         );
       });
     }
